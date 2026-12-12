@@ -1,5 +1,7 @@
 # dsh-airbag
 
+Desktop 0.2.1 local build (0.4.3) supports Lexical editors across multiple conversations. Use the shield button to view events, workspace scans and settings.
+
 Non-intrusive safety belt for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): blocks API keys pasted to the agent, tracks leak events, blocks secret writes, and offers a first-run workspace health scan.
 
 DeepSeek Harness 的非侵入式安全护栏：拦截粘贴给 Agent 的 API 密钥、追踪泄露事件、拦截密钥写入，并提供首次工作区安全体检。

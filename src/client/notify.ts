@@ -106,6 +106,22 @@ const CSS = `
 }
 [data-airbag-fab] .airbag-badge[data-level="3"] { background: #e8a13a; }
 [data-airbag-fab] .airbag-badge[data-level="4"] { background: #d64545; }
+
+[data-airbag-fab] {
+  height: 34px; padding: 0 12px; gap: 7px; font: 600 12px/1 system-ui, sans-serif;
+  color: #137568; background: var(--dsw-alias-bg-base, #fff);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: 0 2px 8px #17274514; border-radius: 12px;
+}
+[data-airbag-fab]:hover, [data-airbag-fab][aria-expanded="true"] { background: #137568; color: white; }
+[data-airbag-fab]:focus-visible { outline: 2px solid #137568; outline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+  [data-airbag-fab] { background: #222936; color: #c2dcff; }
+}
+[data-airbag-fab] { position: relative; width: 76px; justify-content: center; }
+[data-airbag-fab] .airbag-badge { position: absolute; top: -6px; right: -5px; }
+[data-airbag-fab] .airbag-badge[hidden] { display: none; }
+[data-airbag-fab] .airbag-badge[data-level="1"] { background: #397ae8; }
 @media (prefers-reduced-motion: reduce) {
   [data-airbag-toast] { transition: none; }
 }
@@ -131,7 +147,7 @@ export function mountNotify(doc: Document = document): NotifyApi {
   const fab = doc.createElement('button')
   fab.dataset.airbagFab = 'true'
   fab.title = 'AI 安全气囊 · 打开面板'
-  fab.innerHTML = '<span aria-hidden="true">🛡️</span><span>Airbag</span>'
+  fab.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z M8.5 12l2.5 2.5 5-5"/></svg><span>安全</span>'
   fab.setAttribute('aria-label', 'AI 安全气囊面板')
 
   const badge = doc.createElement('span')

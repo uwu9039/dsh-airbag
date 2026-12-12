@@ -83,6 +83,35 @@ describe('mountPasteGuard', () => {
     makeComposer()
   })
 
+  it('protects a second Lexical composer without editing its existing draft', async () => {
+    const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record: vi.fn(async () => {}) })
+    cleanup.push(guard.dispose)
+    await guard.refresh()
+    const key = fakeDeepSeekKey()
+    const card = document.createElement('div')
+    card.dataset.composerCard = 'true'
+    card.innerHTML = '<div data-lexical-editor="true" contenteditable="true" role="textbox" data-phase="active"><p></p></div>'
+    document.body.append(card)
+    const child = card.querySelector('p')!
+    child.textContent = key
+    const received = vi.fn()
+    card.addEventListener('paste', received)
+    expect(pasteInto(child, key)).toBe(false)
+    expect(received).not.toHaveBeenCalled()
+    expect(child.textContent).toBe(key)
+    expect(pasteInto(child, 'hello')).toBe(true)
+    guard.dispose()
+    expect(pasteInto(child, key)).toBe(true)
+  })
+
+  it('ignores unrelated editors in main', async () => {
+    document.body.innerHTML = '<main><div contenteditable="true" data-lexical-editor="true"></div></main>'
+    const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record: vi.fn(async () => {}) })
+    cleanup.push(guard.dispose)
+    await guard.refresh()
+    expect(pasteInto(document.querySelector('div')!, fakeDeepSeekKey())).toBe(true)
+  })
+
   it('blocks a secret paste into the composer and records an event', async () => {
     const api = fakeApi()
     const notify = vi.fn()

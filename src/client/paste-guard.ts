@@ -73,40 +73,24 @@ export interface PasteGuardCallbacks {
   }): Promise<void>
 }
 
-/** Where the user types messages. Mirrors the DSH Web composer DOM
- * (`data-composer-card` container + `data-phase` textarea, verified against
- * the shipped dsh-client-ui-conversation bundle). */
-const COMPOSER_SELECTORS = [
-  '[data-composer-card]',
-  'textarea[data-phase]',
-  '[data-slot="composer"]',
-  '[data-testid="composer"]',
-  '[class*="composer" i]',
-]
+// Desktop 0.2.1 uses Lexical. Resolve each paste from its target because
+// embedded conversations and the main composer may coexist.
+const EDITABLE = 'textarea, [contenteditable="true"], [contenteditable="plaintext-only"]'
+const CARD = '[data-composer-card], [data-slot="composer"], [data-testid="composer"]'
+const STANDALONE = 'textarea[data-phase], [data-lexical-editor="true"][role="textbox"][data-phase]'
 
-function isInside(node: Node | null, root: Element): boolean {
-  return node !== null && (node === root || root.contains(node))
+function composerFor(target: Element): HTMLElement | null {
+  const editor = target.closest<HTMLElement>(EDITABLE)
+  if (!editor || editor.closest('[aria-disabled="true"], [inert], [hidden]')) return null
+  return editor.matches(STANDALONE) || editor.closest(CARD) ? editor : null
 }
 
-function findEditable(root: Element): HTMLElement | null {
-  const editable = root.querySelector<HTMLElement>('textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')
-  return editable
-}
-
-/** Locate the composer editing surface; returns null when unknown. */
 export function queryComposer(doc: Document = document): HTMLElement | null {
-  for (const selector of COMPOSER_SELECTORS) {
-    const matched = doc.querySelector<HTMLElement>(selector)
-    if (matched === null) continue
-    // A selector that names the input itself wins; otherwise look inside.
-    if (matched.tagName === 'TEXTAREA' || matched.isContentEditable) return matched
-    const editable = findEditable(matched)
-    if (editable !== null) return editable
+  for (const element of doc.querySelectorAll(EDITABLE)) {
+    const editor = composerFor(element)
+    if (editor) return editor
   }
-  // Fallback: a large contenteditable in the main column.
-  const main = doc.querySelector<HTMLElement>('main')
-  const candidate = main?.querySelector<HTMLElement>('[contenteditable="true"], textarea')
-  return candidate ?? null
+  return null
 }
 
 export interface PasteGuardOptions {
@@ -178,10 +162,8 @@ export function mountPasteGuard(
 
   const onPaste = (event: Event): void => {
     if (ruleSet === null || settings === null) return
-    const composer = queryComposer()
-    if (composer === null) return // fail open: no composer, no interception
-    const target = event.target as Node | null
-    if (!isInside(target, composer)) return
+    const composer = event.target instanceof Element ? composerFor(event.target) : null
+    if (!composer) return
     const clipboard = (event as ClipboardEvent).clipboardData
     const text = clipboard?.getData('text/plain') ?? ''
     if (text.length === 0) return
@@ -196,18 +178,15 @@ export function mountPasteGuard(
 
     if (effective === 'block' || effective === 'redact') {
       event.preventDefault()
-      // The DSH composer is a React-controlled textarea whose own onPaste
-      // handler reads the clipboard and inserts the text manually — it does
-      // not honour defaultPrevented. Stopping propagation at the document
-      // capture phase keeps the event from ever reaching React's delegated
-      // listener, so the composer's draft state is never touched.
+      // Stop delegated handlers before Lexical or the legacy textarea reads the paste.
       event.stopPropagation()
       if (effective === 'redact') {
         void navigator.clipboard?.writeText(`[REDACTED:${match.rule.label}]`).catch(() => {})
       }
       // Defensive scrub: if the composer still received the text by some
       // other path (future shell change), remove the raw secret immediately.
-      scrubComposer(composer, match.raw)
+      // Lexical owns its DOM. Mutating text nodes would corrupt existing drafts.
+      if (!composer.hasAttribute('data-lexical-editor')) scrubComposer(composer, match.raw)
     }
     void hashPrefix(match.raw).then((prefix) => {
       const recordedAction = effective === 'block' ? 'blocked' : effective === 'redact' ? 'redacted' : 'warned'
@@ -232,7 +211,7 @@ export function mountPasteGuard(
   }
 
   document.addEventListener('paste', onPaste, true)
-  void load()
+  void load().catch(() => {})
 
   return {
     dispose() {

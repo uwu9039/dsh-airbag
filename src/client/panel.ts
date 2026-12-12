@@ -145,6 +145,23 @@ const PANEL_CSS = `
 .airbag-finding { display: flex; gap: 8px; padding: 6px 0; font-size: 12px; }
 .airbag-finding code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; word-break: break-all; opacity: 0.9; }
 .airbag-hint { font-size: 11px; opacity: 0.6; margin-top: 4px; }
+[data-airbag-panel] {
+  width: 398px; border-radius: 18px; box-shadow: 0 12px 42px #14264d24, 0 2px 6px #14264d0a;
+  font-family: system-ui, "Microsoft YaHei", sans-serif; line-height: 1.55;
+}
+.airbag-panel-head { padding: 15px 16px 11px; border: 0; font-size: 15px; font-weight: 650; }
+.airbag-tabs { margin: 0 14px 10px; background: color-mix(in srgb, currentColor 6%, transparent); border: 0; border-radius: 11px; padding: 3px; gap: 3px; }
+.airbag-tab { border: 0; border-radius: 8px; padding: 6px 4px; opacity: .8; }
+.airbag-tab[aria-selected="true"] { color: #275ecc; background: #fff; box-shadow: 0 1px 4px #182a501a; }
+[data-airbag-panel] button:focus-visible { outline: 2px solid #6694f8; outline-offset: 1px; }
+[data-airbag-panel] button { font-family: inherit; }
+@media (prefers-color-scheme: dark) {
+  .airbag-tab[aria-selected="true"] { color: #bfdaff; background: #39465b; }
+}
+.airbag-panel-close { color: inherit; }
+.airbag-panel-body { padding: 6px 16px 18px; }
+.airbag-muted:only-child { padding: 24px 8px; text-align: center; }
+
 `
 
 export interface PanelDeps {
@@ -162,7 +179,7 @@ const KIND_META: Record<string, { emoji: string; label: string }> = {
   write: { emoji: '✍️', label: '写入拦截' },
   leak: { emoji: '⚠️', label: '泄露追踪' },
   approval: { emoji: '🧾', label: '审批洞察' },
-  scan: { emoji: '🩺', label: '体检' },
+  scan: { emoji: '🩺', label: '工作区体检' },
 }
 
 const ACTION_META: Record<string, string> = {
@@ -201,7 +218,7 @@ export function createPanel(deps: PanelDeps, doc: Document = document): PanelHan
   }
 
   const head = el(doc, 'div', { class: 'airbag-panel-head' })
-  head.append('🛡️ AI 安全气囊')
+  head.append('安全气囊 · Airbag')
   const close = el(doc, 'button', { class: 'airbag-panel-close', 'aria-label': '关闭' }, '×')
   head.appendChild(close)
 
@@ -239,7 +256,7 @@ export function createPanel(deps: PanelDeps, doc: Document = document): PanelHan
     const events = await deps.api.events(100).catch(() => [])
     eventsList.textContent = ''
     if (events.length === 0) {
-      eventsList.append(el(doc, 'div', { class: 'airbag-muted' }, '暂无拦截记录。粘贴含密钥的内容会被这里记录。'))
+      eventsList.append(el(doc, 'div', { class: 'airbag-muted' }, '暂无拦截记录。检测到密钥时，这里会显示脱敏记录。'))
       return
     }
     for (const event of events) {
@@ -457,9 +474,12 @@ export function createPanel(deps: PanelDeps, doc: Document = document): PanelHan
 
   const closePanel = (): void => {
     root.hidden = true
+    doc.querySelector('[data-airbag-fab]')?.setAttribute('aria-expanded', 'false')
   }
   const openPanel = (): void => {
+    doc.dispatchEvent(new Event('dsh-airbag:open'))
     root.hidden = false
+    doc.querySelector('[data-airbag-fab]')?.setAttribute('aria-expanded', 'true')
     deps.notify.markOpened()
     selectTab(activeTab)
   }
@@ -475,7 +495,12 @@ export function createPanel(deps: PanelDeps, doc: Document = document): PanelHan
   }
   attachPanel()
 
-  deps.notify.onToggle(openPanel)
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !root.hidden) closePanel()
+  }
+  doc.addEventListener('keydown', onKey)
+  doc.addEventListener('dsh-unarchive:open', closePanel)
+  deps.notify.onToggle(() => root.hidden ? openPanel() : closePanel())
 
   return {
     open: openPanel,
@@ -485,6 +510,9 @@ export function createPanel(deps: PanelDeps, doc: Document = document): PanelHan
       else closePanel()
     },
     dispose() {
+      doc.removeEventListener('keydown', onKey)
+      doc.removeEventListener('dsh-unarchive:open', closePanel)
+      doc.removeEventListener('DOMContentLoaded', attachPanel)
       root.remove()
       doc.querySelectorAll(`style[data-plugin="dsh-airbag"]`).forEach((tag) => tag.remove())
     },

@@ -1,7 +1,7 @@
 {
   "name": "dsh-airbag",
   "description": "Non-intrusive safety belt for DeepSeek Harness: blocks API keys pasted to the agent, blocks secret writes, tracks leak events, and offers a workspace health scan. 非侵入式安全护栏：拦截粘贴给 Agent 的 API 密钥、写入拦截、泄露追踪与工作区安全体检。",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "type": "module",
   "keywords": [
     "dsh",
@@ -35,6 +35,13 @@
     "client": {
       "inject": [],
       "platform": "web"
+    },
+    "compatibility": {
+      "dsh": ">=0.1.0-rc.6 <0.3.0-0",
+      "dshReleases": {
+        "0.2.1-rc.5": "compatible",
+        "0.2.1": "compatible"
+      }
     }
   },
   "scripts": {

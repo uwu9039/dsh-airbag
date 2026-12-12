@@ -1,4 +1,6 @@
 [![npm downloads](https://img.shields.io/npm/dm/dsh-airbag)](https://www.npmjs.com/package/dsh-airbag)
+
+桌面端 0.2.1 本地版（0.4.3）支持 Lexical 输入框和多会话粘贴拦截。点击右下角「安全」查看记录、工作区体检与设置。
 # dsh-airbag
 
 DeepSeek Harness 的非侵入式安全护栏：拦截粘贴给 Agent 的 API 密钥、追踪泄露事件、拦截密钥写入，并提供首次工作区安全体检。
