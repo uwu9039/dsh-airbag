@@ -104,6 +104,27 @@ describe('mountPasteGuard', () => {
     expect(pasteInto(child, key)).toBe(true)
   })
 
+  it('protects the 0.3/0.4 composer marker before Lexical binds or supplies a phase', async () => {
+    document.body.innerHTML = '<div data-composer-input role="textbox" contenteditable="true"><p></p></div>'
+    const editor = document.querySelector('div')!
+    const child = editor.querySelector('p')!
+    const key = fakeDeepSeekKey()
+    child.textContent = key
+    expect(queryComposer()).toBe(editor)
+    const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record: vi.fn(async () => {}) })
+    cleanup.push(guard.dispose)
+    await guard.refresh()
+    expect(pasteInto(child, key)).toBe(false)
+    expect(child.textContent).toBe(key)
+    expect(pasteInto(child, 'draft text')).toBe(true)
+    editor.setAttribute('contenteditable', 'false')
+    expect(queryComposer()).toBeNull()
+    expect(pasteInto(child, key)).toBe(true)
+    editor.setAttribute('contenteditable', 'true')
+    editor.setAttribute('aria-disabled', 'true')
+    expect(pasteInto(child, key)).toBe(true)
+  })
+
   it('ignores unrelated editors in main', async () => {
     document.body.innerHTML = '<main><div contenteditable="true" data-lexical-editor="true"></div></main>'
     const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record: vi.fn(async () => {}) })

@@ -39,7 +39,7 @@ attribution is complete and no closed-source material is used anywhere.
 | Project | License | What this project takes from it |
 |---|---|---|
 | [dsh-guardian](https://github.com/lonelymoon87/dsh-guardian) | MIT | The `tools/pre-execute` waterfall listener shape (`(exec, next)` → `deny`/`ask`), and the idea of extracting command-bearing argument keys before scanning |
-| [DeepSeek Harness official docs](https://deepseek-harness.github.io/deepseek-harness/) | MIT (repo) | Plugin manifest (`dsh.bundle` / `dsh.client`), Cordis plugin shape, webserver route registration, settings seam semantics |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | MIT (repo) | Plugin manifest (`dsh.bundle` / `dsh.client`), Cordis plugin shape, webserver routes, settings, 0.3/0.4 composer markers and tool argument contracts |
 | [omdsh-dev/plugin-template](https://github.com/omdsh-dev/plugin-template) | MIT | Repository layout conventions (src/index.ts vs src/config.ts vs src/runtime.ts split) |
 | [Maid Atelier](https://github.com/Small-tailqwq/maid-atelier) | CC-BY-NC-SA-4.0 | **Conceptual only**: the idea that a bundle ships a Node half + a browser half registered via `window.__ModuleLoader__.load`. No code, CSS, assets, or text from Maid Atelier is included; the non-commercial license is therefore not engaged |
 

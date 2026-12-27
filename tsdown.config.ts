@@ -2,7 +2,7 @@ import { defineConfig } from 'tsdown'
 
 /**
  * dsh-airbag dual-face build:
- * - lib/index.js  — Node ESM host half (loader imports this for the `airbag` row).
+ * - lib/index.mjs — Node ESM host half (loader imports this for the `airbag` row).
  * - lib/client.js — browser CJS bundle registered through the shell's module
  *   loader (`window.__ModuleLoader__.load`); externals resolve from the frozen
  *   platform module table, everything else is inlined.
@@ -20,7 +20,7 @@ export default defineConfig([
     // The cordis framework and runtime deps resolve from the dsh profile tree,
     // never from this repo's install.
     deps: {
-      neverBundle: ['@deepseek-ai/cordis', 'schemastery', 'js-yaml'],
+      neverBundle: ['@deepseek-ai/cordis', '@deepseek-ai/schemastery', 'js-yaml'],
     },
   },
   {

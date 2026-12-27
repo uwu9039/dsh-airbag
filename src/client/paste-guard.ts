@@ -73,11 +73,15 @@ export interface PasteGuardCallbacks {
   }): Promise<void>
 }
 
-// Desktop 0.2.1 uses Lexical. Resolve each paste from its target because
-// embedded conversations and the main composer may coexist.
+// DSH 0.3/0.4 mark the editor itself. Retain 0.2.1 cards and phased
+// editors, and resolve each paste separately for embedded conversations.
 const EDITABLE = 'textarea, [contenteditable="true"], [contenteditable="plaintext-only"]'
 const CARD = '[data-composer-card], [data-slot="composer"], [data-testid="composer"]'
-const STANDALONE = 'textarea[data-phase], [data-lexical-editor="true"][role="textbox"][data-phase]'
+const STANDALONE = [
+  '[data-composer-input][role="textbox"]',
+  'textarea[data-phase]',
+  '[data-lexical-editor="true"][role="textbox"][data-phase]',
+].join(', ')
 
 function composerFor(target: Element): HTMLElement | null {
   const editor = target.closest<HTMLElement>(EDITABLE)
@@ -186,7 +190,9 @@ export function mountPasteGuard(
       // Defensive scrub: if the composer still received the text by some
       // other path (future shell change), remove the raw secret immediately.
       // Lexical owns its DOM. Mutating text nodes would corrupt existing drafts.
-      if (!composer.hasAttribute('data-lexical-editor')) scrubComposer(composer, match.raw)
+      if (!composer.matches('[data-lexical-editor], [data-composer-input][role="textbox"]')) {
+        scrubComposer(composer, match.raw)
+      }
     }
     void hashPrefix(match.raw).then((prefix) => {
       const recordedAction = effective === 'block' ? 'blocked' : effective === 'redact' ? 'redacted' : 'warned'

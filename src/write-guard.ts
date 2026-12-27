@@ -1,7 +1,7 @@
 /**
- * A2 write guard: intercepts model write-direction tool calls (write / edit /
- * bash / run_code) whose arguments carry a secret pattern, and denies the
- * call or escalates it to the native approval seam.
+ * A2 write guard: intercepts file, patch, shell and code tool calls
+ * whose arguments match a secret pattern. Deny the call or pass it
+ * to DSH for approval.
  *
  * Hook contract follows the official tool-execution pipeline: a
  * `tools/pre-execute` waterfall listener returns `{ kind: 'deny' }` to stop
@@ -22,14 +22,14 @@ export type PreDecision =
   | { kind: 'deny'; reason: string }
   | { kind: 'ask'; reason: string }
 
-/** Tool names treated as write-direction (v0.2 scope). */
-export const WRITE_TOOLS = new Set(['write', 'edit', 'bash', 'run_code'])
+/** File, patch and shell tools exposed by DSH, plus the code runner. */
+export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'bash', 'pwsh', 'run_code'])
 
 /** Argument keys whose string values carry command text. */
-const COMMAND_KEYS = ['command', 'script', 'query', 'sql'] as const
+const COMMAND_KEYS = ['command', 'script', 'code', 'query', 'sql'] as const
 
 /** Argument keys whose string values carry file content to be written. */
-const CONTENT_KEYS = ['content', 'text', 'data'] as const
+const CONTENT_KEYS = ['content', 'text', 'data', 'input', 'new_string'] as const
 
 /** Extract scanable text from one tool call's arguments. */
 export function extractWriteText(args: Record<string, unknown> | undefined): string {

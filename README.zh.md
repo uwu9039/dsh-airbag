@@ -1,15 +1,15 @@
 # dsh-airbag
 
-Desktop 0.2.1 local build (0.4.3) supports Lexical editors across multiple conversations. Use the shield button to view events, workspace scans and settings.
+[中文](./README.md)
 
-Non-intrusive safety belt for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): blocks API keys pasted to the agent, tracks leak events, blocks secret writes, and offers a first-run workspace health scan.
+Airbag checks pasted text and write requests in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Open the shield button to review masked events, scan the workspace or adjust the rules.
 
-DeepSeek Harness 的非侵入式安全护栏：拦截粘贴给 Agent 的 API 密钥、追踪泄露事件、拦截密钥写入，并提供首次工作区安全体检。
+**Compatibility**　Airbag `0.5.0` supports DSH `0.3.x` and `0.4.x`. Tested on DSH Web [0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) / [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) / [0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1). It recognizes multiple Lexical composers, keeps the legacy `0.2.1` selectors and checks PowerShell commands and multi-file patches.
 
 ## Features
 
-- **Paste guard (A1)** — pasting a secret (DeepSeek / OpenAI / Anthropic keys, AWS, GitHub PATs, JWT, PEM private-key blocks, Aliyun / Tencent Cloud AccessKeys, and 45+ built-in patterns) into the composer is **blocked**, **redacted**, or **warned** per your settings. The decision happens synchronously inside the paste event; nothing is ever sent to the model.
-- **Write guard (A2)** — model write-direction tool calls (`write` / `edit` / `bash` / `run_code`) whose arguments carry a secret are **denied** (hard block) or routed through the **native approval seam** (`ask`) — the confirmation stays in the harness UI, never a bypass.
+- **Paste guard (A1)** — pasting a secret (DeepSeek / OpenAI / Anthropic keys, AWS, GitHub PATs, JWT, PEM private-key blocks, Aliyun / Tencent Cloud AccessKeys, and 45+ built-in patterns) into the composer is **blocked**, **redacted**, or **warned** per your settings. Once the rules load, the check runs inside the paste event. A warning still allows the paste.
+- **Write guard (A2)** — model write-direction tool calls (`write` / `edit` / `apply_patch` / `bash` / `pwsh` / `run_code`) whose arguments carry a secret are **denied** (hard block) or routed through the **native approval seam** (`ask`) — the confirmation stays in the harness UI, never a bypass.
 - **Approval-fatigue insights (B)** — a passive observer on the native approval waterfall: it never decides, but it measures asked→decided timing and flags **blind approvals** (granted in under 2s — rubber-stamping) and **fatigue episodes** (30 minutes of dense, near-universal grants). Insights land in the event feed as ordinary records.
 - **Corner notification center (G1)** — four non-intrusive levels: L0 silent, L1 badge only, L2 corner toast (auto-dismisses, no sound, no focus steal), L3 persistent badge. Events collapse under the same 5-minute window; a global do-not-disturb switch hides everything.
 - **First-run health scan (G6)** — read-only scan of a workspace for `.env` files, credential files, embedded secrets, and git remote credentials. Reports masked fragments only.
@@ -22,27 +22,27 @@ Pick any of the three methods below, then **restart DSH Web**. A 🛡️ **Airba
 ### Method 1: From npm (recommended)
 
 ```sh
-dsh plugin --profile web add dsh-airbag
+dsh plugin --profile web add dsh-airbag@0.5.0
 ```
 
 ### Method 2: From a tarball
 
-Download `dsh-airbag-0.4.2.tgz` from the [GitHub Release](https://github.com/uwu9039/dsh-airbag/releases/latest) page (or generate it yourself with `npm pack dsh-airbag`), then:
+Download `dsh-airbag-0.5.0.tgz` from the [GitHub Release](https://github.com/uwu9039/dsh-airbag/releases/tag/v0.5.0) page (or generate it yourself with `npm pack dsh-airbag@0.5.0`), then:
 
 ```sh
-dsh plugin --profile web add ./dsh-airbag-0.4.2.tgz
+dsh plugin --profile web add ./dsh-airbag-0.5.0.tgz
 ```
 
 You can also point `add` directly at the release asset (identical content to the npm package):
 
 ```sh
-dsh plugin --profile web add https://github.com/uwu9039/dsh-airbag/releases/download/v0.4.2/dsh-airbag-0.4.2.tgz
+dsh plugin --profile web add https://github.com/uwu9039/dsh-airbag/releases/download/v0.5.0/dsh-airbag-0.5.0.tgz
 ```
 
 ### Method 3: From GitHub
 
 ```sh
-dsh plugin --profile web add github:uwu9039/dsh-airbag#<commit-sha>
+dsh plugin --profile web add github:uwu9039/dsh-airbag#v0.5.0
 ```
 
 > A GitHub install fetches **source, not built artifacts**: pnpm runs the `prepare` script (tsdown) to build on install. pnpm ≥10 refuses to run a git dependency's build script until it is explicitly allowed, so the first `add` fails — add the package to the profile's `pnpm-workspace.yaml` first, then re-run the command above:
@@ -101,14 +101,15 @@ pnpm install
 pnpm run typecheck
 pnpm test
 pnpm run build
-pnpm pack    # produces dsh-airbag-0.4.2.tgz
+pnpm pack    # produces dsh-airbag-0.5.0.tgz
 ```
 
 Smoke-test a local checkout:
 
 ```sh
 pnpm run build
-dsh plugin --profile web add ./dsh-airbag-0.4.2.tgz
+pnpm pack
+dsh plugin --profile web add ./dsh-airbag-0.5.0.tgz
 dsh --profile web
 ```
 

@@ -6,7 +6,7 @@ import { fakeDeepSeekKey, fakeHex32 } from './helpers.ts'
 const SK = fakeDeepSeekKey()
 
 describe('WRITE_TOOLS', () => {
-  it('covers the v0.2 write-direction scope', () => {
+  it('keeps file and shell tools distinct from read-only tools', () => {
     expect(WRITE_TOOLS.has('write')).toBe(true)
     expect(WRITE_TOOLS.has('edit')).toBe(true)
     expect(WRITE_TOOLS.has('bash')).toBe(true)
@@ -16,6 +16,18 @@ describe('WRITE_TOOLS', () => {
 })
 
 describe('extractWriteText', () => {
+  it.each([
+    ['pwsh', 'command', `Write-Output "${SK}"`],
+    ['apply_patch', 'input', `*** Begin Patch\n*** Add File: test.txt\n+${SK}\n*** End Patch`],
+    ['edit', 'new_string', `key = "${SK}"`],
+    ['run_code', 'code', `print("${SK}")`],
+  ])('scans %s arguments before JSON escapes quotes or line breaks', (tool, key, payload) => {
+    expect(WRITE_TOOLS.has(tool)).toBe(true)
+    const text = extractWriteText({ [key]: payload })
+    expect(text).toContain(payload)
+    expect(decideWrite(text, new RuleSet()).kind).toBe('block')
+  })
+
   it('extracts command keys', () => {
     const text = extractWriteText({ command: 'echo x > log.txt', cwd: '/tmp' })
     expect(text).toContain('echo x > log.txt')
