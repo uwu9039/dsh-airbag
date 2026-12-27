@@ -77,15 +77,20 @@ export interface PasteGuardCallbacks {
 // editors, and resolve each paste separately for embedded conversations.
 const EDITABLE = 'textarea, [contenteditable="true"], [contenteditable="plaintext-only"]'
 const CARD = '[data-composer-card], [data-slot="composer"], [data-testid="composer"]'
+const COMPOSER_INPUT = '[data-composer-input][role="textbox"]'
 const STANDALONE = [
-  '[data-composer-input][role="textbox"]',
+  COMPOSER_INPUT,
   'textarea[data-phase]',
   '[data-lexical-editor="true"][role="textbox"][data-phase]',
 ].join(', ')
 
-function composerFor(target: Element): HTMLElement | null {
+function composerFor(target: Element, receivedPaste = false): HTMLElement | null {
   const editor = target.closest<HTMLElement>(EDITABLE)
-  if (!editor || editor.closest('[aria-disabled="true"], [inert], [hidden]')) return null
+  if (!editor || editor.closest('[aria-disabled="true"], [hidden]')) return null
+  // A closing DSH overlay can leave the app root inert while Lexical already
+  // accepts forwarded paste events. Only guard an event actually delivered
+  // to a marked composer. Never select an inert editor for other operations.
+  if (editor.closest('[inert]') && !(receivedPaste && editor.matches(COMPOSER_INPUT))) return null
   return editor.matches(STANDALONE) || editor.closest(CARD) ? editor : null
 }
 
@@ -166,7 +171,7 @@ export function mountPasteGuard(
 
   const onPaste = (event: Event): void => {
     if (ruleSet === null || settings === null) return
-    const composer = event.target instanceof Element ? composerFor(event.target) : null
+    const composer = event.target instanceof Element ? composerFor(event.target, true) : null
     if (!composer) return
     const clipboard = (event as ClipboardEvent).clipboardData
     const text = clipboard?.getData('text/plain') ?? ''
@@ -190,7 +195,7 @@ export function mountPasteGuard(
       // Defensive scrub: if the composer still received the text by some
       // other path (future shell change), remove the raw secret immediately.
       // Lexical owns its DOM. Mutating text nodes would corrupt existing drafts.
-      if (!composer.matches('[data-lexical-editor], [data-composer-input][role="textbox"]')) {
+      if (!composer.hasAttribute('data-lexical-editor') && !composer.matches(COMPOSER_INPUT)) {
         scrubComposer(composer, match.raw)
       }
     }

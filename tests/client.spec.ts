@@ -125,6 +125,24 @@ describe('mountPasteGuard', () => {
     expect(pasteInto(child, key)).toBe(true)
   })
 
+  it('blocks paste delivered to the DSH editor during an inert overlay transition', async () => {
+    document.body.innerHTML = '<div inert><div data-composer-input contenteditable="true" role="textbox"><p>draft</p></div><textarea data-phase="plain"></textarea></div>'
+    const record = vi.fn(async () => {})
+    const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record })
+    cleanup.push(guard.dispose)
+    await guard.refresh()
+    const child = document.querySelector('p')!
+    const insert = vi.fn()
+    child.addEventListener('paste', insert)
+    expect(queryComposer()).toBeNull()
+    expect(pasteInto(child, fakeDeepSeekKey())).toBe(false)
+    expect(insert).not.toHaveBeenCalled()
+    expect(child.textContent).toBe('draft')
+    expect(pasteInto(document.querySelector('textarea')!, fakeDeepSeekKey())).toBe(true)
+    expect(pasteInto(child, 'ordinary text')).toBe(true)
+    await vi.waitFor(() => expect(record).toHaveBeenCalledTimes(1))
+  })
+
   it('ignores unrelated editors in main', async () => {
     document.body.innerHTML = '<main><div contenteditable="true" data-lexical-editor="true"></div></main>'
     const guard = mountPasteGuard(fakeApi(), { notify: vi.fn(), record: vi.fn(async () => {}) })
